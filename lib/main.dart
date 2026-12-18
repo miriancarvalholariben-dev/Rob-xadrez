@@ -1,145 +1,69 @@
-import 'dart:async';
-import 'dart:math';
 import 'package:flutter/material.dart';
 
 void main() {
-  runApp(const JogoApp());
+  runApp(const ChessBoardApp());
 }
 
-class JogoApp extends StatelessWidget {
-  const JogoApp({super.key});
+class ChessBoardApp extends StatelessWidget {
+  const ChessBoardApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Desvia Bloco',
-      theme: ThemeData.dark(),
-      home: const TelaDoJogo(),
-    );
-  }
-}
-
-class TelaDoJogo extends StatefulWidget {
-  const TelaDoJogo({super.key});
-
-  @override
-  State<TelaDoJogo> createState() => _TelaDoJogoState();
-}
-
-class _TelaDoJogoState extends State<TelaDoJogo> {
-  double jogadorX = 0.0; // -1 (esquerda) até 1 (direita)
-  double obstaculoX = 0.0;
-  double obstaculoY = -1.2;
-  int pontos = 0;
-  bool gameOver = false;
-  Timer? timer;
-  final Random random = Random();
-
-  @override
-  void initState() {
-    super.initState();
-    iniciarJogo();
-  }
-
-  void iniciarJogo() {
-    timer?.cancel();
-    setState(() {
-      jogadorX = 0.0;
-      obstaculoX = (random.nextDouble() * 2) - 1;
-      obstaculoY = -1.2;
-      pontos = 0;
-      gameOver = false;
-    });
-
-    timer = Timer.periodic(const Duration(milliseconds: 25), (t) {
-      if (gameOver) return;
-
-      setState(() {
-        obstaculoY += 0.04;
-
-        // Colisão simples perto da base
-        if (obstaculoY > 0.72 &&
-            obstaculoY < 0.95 &&
-            (obstaculoX - jogadorX).abs() < 0.25) {
-          gameOver = true;
-          t.cancel();
-        } else if (obstaculoY > 1.2) {
-          pontos++;
-          obstaculoY = -1.2;
-          obstaculoX = (random.nextDouble() * 2) - 1;
-        }
-      });
-    });
-  }
-
-  void moverJogador(double dx, double larguraTela) {
-    if (gameOver) return;
-    setState(() {
-      jogadorX = (jogadorX + (dx / (larguraTela / 2))).clamp(-0.9, 0.9);
-    });
-  }
-
-  @override
-  void dispose() {
-    timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final largura = MediaQuery.of(context).size.width;
-
-    return Scaffold(
-      appBar: AppBar(title: Text('Pontos: $pontos')),
-      body: GestureDetector(
-        onHorizontalDragUpdate: (detalhes) {
-          moverJogador(detalhes.delta.dx, largura);
-        },
-        child: Stack(
-          children: [
-            Align(
-              alignment: Alignment(obstaculoX, obstaculoY),
-              child: Container(
-                width: 55,
-                height: 55,
-                decoration: BoxDecoration(
-                  color: Colors.redAccent,
-                  borderRadius: BorderRadius.circular(8),
+      title: 'Tabuleiro de Xadrez',
+      home: Scaffold(
+        backgroundColor: const Color(0xFF2B2927),
+        appBar: AppBar(
+          title: const Text('Tabuleiro de Xadrez'),
+          backgroundColor: const Color(0xFF1E1C1A),
+          foregroundColor: Colors.white,
+        ),
+        body: Center(
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: GridView.builder(
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: 64,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 8,
                 ),
+                itemBuilder: (context, index) {
+                  final row = index ~/ 8;
+                  final col = index % 8;
+                  final isLight = (row + col) % 2 == 0;
+
+                  return Container(
+                    color: isLight
+                        ? const Color(0xFFF0D9B5)
+                        : const Color(0xFFB58863),
+                    child: Center(
+                      child: Text(
+                        _pieceAt(row, col),
+                        style: const TextStyle(fontSize: 28),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
-            Align(
-              alignment: Alignment(jogadorX, 0.85),
-              child: Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: Colors.cyanAccent,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-            if (gameOver)
-              Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'Fim de jogo!',
-                      style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 12),
-                    ElevatedButton(
-                      onPressed: iniciarJogo,
-                      child: const Text('Jogar de novo'),
-                    ),
-                  ],
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );
+  }
+
+  String _pieceAt(int row, int col) {
+    if (row == 1) return '♟';
+    if (row == 6) return '♙';
+
+    const backRank = ['♜', '♞', '♝', '♛', '♚', '♝', '♞', '♜'];
+    const whiteBackRank = ['♖', '♘', '♗', '♕', '♔', '♗', '♘', '♖'];
+
+    if (row == 0) return backRank[col];
+    if (row == 7) return whiteBackRank[col];
+    return '';
   }
 }
